@@ -6,35 +6,22 @@ chapter: false
 pre: " <b> 1. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Lưu ý:** Các thông tin dưới đây chỉ nhằm mục đích tham khảo, vui lòng **không sao chép nguyên văn** cho bài báo cáo của bạn kể cả warning này.
-{{% /notice %}}
+Nhật ký dự thảo cho AgriPulse v3.2. Lịch tính theo các tuần 7 ngày kể từ ngày bắt đầu thực tập 01/10/2026. Bảng theo ngày ghi công việc dự kiến. Điền kết quả và minh chứng thực tế trước khi nộp.
 
-**Trong trang này** bạn sẽ cần giới thiệu worklog của bạn **như thế nào**? Bạn hoàn thành chương trình trong vòng **bao nhiêu tuần**? Bạn **đã làm gì** trong các tuần đó?
+## Tuần 1–4 · Học dịch vụ AWS
 
+1. [Tuần 1 · Nền tảng serverless và IaC](./1.1-week1/index.html) (01/10/2026–07/10/2026)
+2. [Tuần 2 · API, danh tính và dữ liệu AgriPulse](./1.2-week2/index.html) (08/10/2026–14/10/2026)
+3. [Tuần 3 · EventBridge, SQS và xử lý lỗi](./1.3-week3/index.html) (15/10/2026–21/10/2026)
+4. [Tuần 4 · SES, CloudWatch và kiểm soát chi phí](./1.4-week4/index.html) (22/10/2026–28/10/2026)
 
-Thông thường và cũng là tiêu chuẩn, một worklog được thực hiện trong khoảng 3 tháng (trong suốt thời gian thực tập) với nội dung các tuần như sau:
+## Tuần 5–12 · Nhiệm vụ TV4
 
-**Tuần 1:** [Làm quen với AWS và các dịch vụ cơ bản trong AWS](1.1-week1/)
-
-**Tuần 2:** [Làm công việc A...](1.2-week2/)
-
-**Tuần 3:** [Làm công việc B...](1.3-week3/)
-
-**Tuần 4:** [Làm công việc C...](1.4-week4/)
-
-**Tuần 5:** [Làm công việc D...](1.5-week5/)
-
-**Tuần 6:** [Làm công việc E...](1.6-week6/)
-
-**Tuần 7:** [Làm công việc G...](1.7-week7/)
-
-**Tuần 8:** [Làm công việc H...](1.8-week8/)
-
-**Tuần 9:** [Làm công việc I...](1.9-week9/)
-
-**Tuần 10:** [Làm công việc L...](1.10-week10/)
-
-**Tuần 11:** [Làm công việc M...](1.11-week11/)
-
-**Tuần 12:** [Làm công việc N...](1.12-week12/)
+5. [Tuần 5 · Dựng khung SAM và IAM cho AgriPulse](./1.5-week5/index.html) (29/10/2026–04/11/2026)
+6. [Tuần 6 · Nối EventBridge, Dispatcher và hàng đợi](./1.6-week6/index.html) (05/11/2026–11/11/2026)
+7. [Tuần 7 · Gửi email qua Notifier và SES Sandbox](./1.7-week7/index.html) (12/11/2026–18/11/2026)
+8. [Tuần 8 · Kiểm thử lỗi, chống trùng và phục hồi](./1.8-week8/index.html) (19/11/2026–25/11/2026)
+9. [Tuần 9 · CloudWatch, SNS và runbook vận hành](./1.9-week9/index.html) (26/11/2026–02/12/2026)
+10. [Tuần 10 · Dự toán AWS cho 100 và 300 hộ](./1.10-week10/index.html) (03/12/2026–09/12/2026)
+11. [Tuần 11 · Nghiệm thu tích hợp và tái lập stack](./1.11-week11/index.html) (10/12/2026–16/12/2026)
+12. [Tuần 12 · Bàn giao, demo và clean-up](./1.12-week12/index.html) (17/12/2026–23/12/2026)

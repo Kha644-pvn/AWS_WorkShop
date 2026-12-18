@@ -6,34 +6,22 @@ chapter: false
 pre: " <b> 1. </b> "
 ---
 
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your report, including this warning.
-{{% /notice %}}
+Draft worklog for AgriPulse v3.2. Weeks are seven-day periods starting on 1 October 2026. Daily rows are planned work. Add actual outcomes and evidence before submission.
 
-**On this page**, you will need to introduce your worklog. **How** did you complete it? How many weeks did you take to complete the program? **What** did you do in those weeks?
+## Weeks 1–4 · AWS services
 
-Typically, and as a standard, a worklog is carried out over about 3 months (throughout the internship period) with weekly contents as follows:
+1. [Week 1 · Serverless and infrastructure as code](./1.1-week1/index.html) (01 Oct 2026–07 Oct 2026)
+2. [Week 2 · API, identity, and AgriPulse data](./1.2-week2/index.html) (08 Oct 2026–14 Oct 2026)
+3. [Week 3 · EventBridge, SQS, and failure handling](./1.3-week3/index.html) (15 Oct 2026–21 Oct 2026)
+4. [Week 4 · SES, CloudWatch, and cost controls](./1.4-week4/index.html) (22 Oct 2026–28 Oct 2026)
 
-**Week 1:** [Getting familiar with AWS and basic AWS services](1.1-week1/)
+## Weeks 5–12 · TV4 responsibilities
 
-**Week 2:** [Doing task A...](1.2-week2/)
-
-**Week 3:** [Doing task B...](1.3-week3/)
-
-**Week 4:** [Doing task C...](1.4-week4/)
-
-**Week 5:** [Doing task D...](1.5-week5/)
-
-**Week 6:** [Doing task E...](1.6-week6/)
-
-**Week 7:** [Doing task G...](1.7-week7/)
-
-**Week 8:** [Doing task H...](1.8-week8/)
-
-**Week 9:** [Doing task I...](1.9-week9/)
-
-**Week 10:** [Doing task L...](1.10-week10/)
-
-**Week 11:** [Doing task M...](1.11-week11/)
-
-**Week 12:** [Doing task N...](1.12-week12/)
+5. [Week 5 · Bootstrap the AgriPulse SAM stack and IAM](./1.5-week5/index.html) (29 Oct 2026–04 Nov 2026)
+6. [Week 6 · Integrate EventBridge, Dispatcher, and queues](./1.6-week6/index.html) (05 Nov 2026–11 Nov 2026)
+7. [Week 7 · Send email through Notifier and SES Sandbox](./1.7-week7/index.html) (12 Nov 2026–18 Nov 2026)
+8. [Week 8 · Failure, deduplication, and recovery tests](./1.8-week8/index.html) (19 Nov 2026–25 Nov 2026)
+9. [Week 9 · CloudWatch, SNS, and operational runbooks](./1.9-week9/index.html) (26 Nov 2026–02 Dec 2026)
+10. [Week 10 · AWS cost estimates for 100 and 300 farms](./1.10-week10/index.html) (03 Dec 2026–09 Dec 2026)
+11. [Week 11 · Integration acceptance and stack reproducibility](./1.11-week11/index.html) (10 Dec 2026–16 Dec 2026)
+12. [Week 12 · Handover, demo, and cleanup](./1.12-week12/index.html) (17 Dec 2026–23 Dec 2026)

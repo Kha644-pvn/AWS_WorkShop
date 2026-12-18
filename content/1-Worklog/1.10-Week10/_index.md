@@ -1,57 +1,38 @@
 ---
 title: "Week 10 Worklog"
 date: 2024-01-01
-weight: 2
+weight: 10
 chapter: false
 pre: " <b> 1.10. </b> "
 ---
-{{% notice warning %}} 
-⚠️ **Note:** The following information is for reference purposes only. Please **do not copy verbatim** for your own report, including this warning.
-{{% /notice %}}
 
+## AWS cost estimates for 100 and 300 farms
 
-### Week 10 Objectives:
+**03 Dec 2026–09 Dec 2026**
 
-* Connect and get acquainted with members of First Cloud AI Journey.
-* Understand basic AWS services, how to use the console & CLI.
+Planned schedule. The outputs below are goals for this week.
 
-### Tasks to be carried out this week:
-| Day | Task                                                                                                                                                                                                   | Start Date | Completion Date | Reference Material                        |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------- | ----------------------------------------- |
-| 2   | - Get acquainted with FCAJ members <br> - Read and take note of internship unit rules and regulations                                                                                                   | 08/11/2025 | 08/11/2025      |
-| 3   | - Learn about AWS and its types of services <br>&emsp; + Compute <br>&emsp; + Storage <br>&emsp; + Networking <br>&emsp; + Database <br>&emsp; + ... <br>                                              | 08/12/2025 | 08/12/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 4   | - Create AWS Free Tier account <br> - Learn about AWS Console & AWS CLI <br> - **Practice:** <br>&emsp; + Create AWS account <br>&emsp; + Install & configure AWS CLI <br> &emsp; + How to use AWS CLI | 08/13/2025 | 08/13/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 5   | - Learn basic EC2: <br>&emsp; + Instance types <br>&emsp; + AMI <br>&emsp; + EBS <br>&emsp; + ... <br> - SSH connection methods to EC2 <br> - Learn about Elastic IP   <br>                            | 08/14/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
-| 6   | - **Practice:** <br>&emsp; + Launch an EC2 instance <br>&emsp; + Connect via SSH <br>&emsp; + Attach an EBS volume                                                                                     | 08/15/2025 | 08/15/2025      | <https://cloudjourney.awsstudygroup.com/> |
+## Objective
 
+Build two AgriPulse v3.2 estimates for Singapore using reviewable assumptions.
 
-### Week 10 Achievements:
+## Daily activities
 
-* Understood what AWS is and mastered the basic service groups: 
-  * Compute
-  * Storage
-  * Networking 
-  * Database
-  * ...
+| Planned date | Task |
+| --- | --- |
+| 03 Dec 2026 | Define assumptions for 100 and 300 farms: API requests, Lambda invocations, stream updates, and email volume. |
+| 04 Dec 2026 | Estimate DynamoDB usage, S3 storage, SQS polling, and CloudWatch logs and alarms. |
+| 07 Dec 2026 | Enter both scenarios in AWS Pricing Calculator and document Region, billing period, and any Free Tier assumptions. |
+| 08 Dec 2026 | Export version-specific CSV estimates and separate external assumptions from AWS resource costs. |
+| 09 Dec 2026 | Review the proposed USD 5 monthly lab budget and 50%/100% notification thresholds. |
 
-* Successfully created and configured an AWS Free Tier account.
+## Expected output
 
-* Became familiar with the AWS Management Console and learned how to find, access, and use services via the web interface.
+Two estimates, an assumptions table, and Calculator exports once estimation is complete.
 
-* Installed and configured AWS CLI on the computer, including:
-  * Access Key
-  * Secret Key
-  * Default Region
-  * ...
+## References
 
-* Used AWS CLI to perform basic operations such as:
-
-  * Check account & configuration information
-  * Retrieve the list of regions
-  * View EC2 service
-  * Create and manage key pairs
-  * Check information about running services
-  * ...
-
-* Acquired the ability to connect between the web interface and CLI to manage AWS resources in parallel.
-* ...
+- [AWS Pricing Calculator](https://docs.aws.amazon.com/pricing-calculator/latest/userguide/getting-started.html)
+- [Monitoring costs with AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)
+- [Amazon SES sandbox and production access](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html)
+- [AgriPulse proposal: responsibilities and acceptance](../../2-proposal/index.html)

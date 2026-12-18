@@ -5,33 +5,29 @@ weight: 1
 chapter: false
 ---
 
-    
 # Internship Report
 
-{{% notice warning %}}
-⚠️ **Note:** The information below is for reference purposes only. Please **do not copy verbatim** for your report, including this warning.
-{{% /notice %}}
+### Student Information
 
-### Student Information:
-&emsp; **Full Name:** Nguyen Van A
+&emsp; **Full Name:** Phạm Võ Nhất Kha
 
-&emsp; **Phone Number:** 0989888999 
+&emsp; **Phone Number:** 0355848178
 
-&emsp; **Email:** Anguyenvan@gmail.com
+&emsp; **Email:** [23110235@student.hcmute.edu.vn](mailto:23110235@student.hcmute.edu.vn)
 
-&emsp; **University:** Ho Chi Minh City University of Technology and Education
+&emsp; **University:** Ho Chi Minh City University of Technology and Engineering
 
 &emsp; **Major:** Information Technology
 
-&emsp; **Class:** AWS082025
+&emsp; **Class:** FCAJ - UTE - Season 5
 
 &emsp; **Internship Company:** Amazon Web Services Viet Nam Company Limited
 
 &emsp; **Internship Position:** Workforce Bootcamp - First Cloud AI Journey
 
-&emsp; **Internship Duration:** From 12/08/2025 to 12/11/2025
+&emsp; **Internship Duration:** 1 October 2026 to 1 January 2027
 
-![Your profile picture](/images/avatar.png)
+{{< figure src="/images/student-profile.jpg" alt="Portrait of Phạm Võ Nhất Kha" width="280" >}}
 
 ### Report Content
 
