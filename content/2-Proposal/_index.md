@@ -39,7 +39,7 @@ The objective is to integrate four automated subsystems on AWS so users can acce
 
 | Capability | Intended Scope |
 | --- | --- |
-| Coffee prices | Domestic prices, history, changes, SMA7, and SMA30 where sufficient valid data exist. |
+| Coffee prices | Domestic prices from Chocaphe.vn, history, changes, SMA7, and SMA30 where sufficient valid data exist. |
 | Weather | Open-Meteo current, hourly forecast, and historical data, with update-time checks. |
 | Analytics | Weather windows, rainfall and ET0 summaries, and source-referenced rule-based cultivation information. |
 | Forecast evaluation | Historical forecasts compared against reference data, publishing metrics only when samples are sufficient. |
@@ -75,9 +75,9 @@ Four SAM stacks separate operational responsibilities and integrate through data
 | Web & API | web-api/infrastructure/template.yaml | HTTP API, read Lambda, and static frontend via S3 and CloudFront. |
 | Notification | notification/template.yaml | SQS, DLQ, notification Lambda, Notifications table, and Amazon SES. |
 
-Source data to dashboard: price and weather sources -> scheduled collector Lambda -> DynamoDB SourceData -> Streams and Analytics Lambda -> RegionalInsights. The user loads the frontend via CloudFront and S3. The frontend calls the HTTP API, whose Lambda reads authorized DynamoDB data and returns precomputed results, avoiding repeating the full analysis on each page request.
+Source data to dashboard: price and weather sources -> scheduled collector Lambda -> DynamoDB SourceData -> Streams and Analytics Lambda -> RegionalInsights. Streams on SourceData and Configuration trigger analysis for relevant changes; EventBridge Scheduler also invokes periodic analytics. The user loads the frontend via CloudFront using a private S3 origin and OAC. The browser calls the API Gateway HTTP API directly; Backend API Lambda reads Configuration and RegionalInsights and returns precomputed results. CloudFront is not the API origin in this design.
 
-Eligible event to email: Analytics identifies an eligible notification event and records the result and processing state under the outbox design -> SQS Notification Queue -> Notification Lambda checks recipient eligibility, state, version, and duplicates -> Amazon SES. Retry, DLQ, and recovery mechanisms improve reliability and limit duplicate sends.
+Eligible event to email: Analytics identifies an eligible notification event and records the result and processing state under the outbox design -> SQS Notification Queue -> Notification Lambda checks recipient eligibility, state, version, and duplicates -> Amazon SES -> the configured farmer or farming household email inbox. SES acceptance does not establish confirmed inbox delivery. Retry, DLQ, and recovery mechanisms improve reliability and limit duplicate sends.
 
 ![AgriPulse Overall Architecture on AWS](/images/architecture/AgriPulse.png "AgriPulse Overall Architecture on AWS")
 
@@ -95,7 +95,7 @@ Eligible event to email: Analytics identifies an eligible notification event and
 | AWS IAM | Limit permissions according to subsystem responsibilities. |
 | Amazon CloudWatch | Operational logs, metrics, and alarms across the pipeline. |
 | AWS SAM and CloudFormation | Repeatable infrastructure deployment and stack-based cleanup. |
-| AWS Budgets and Amazon SNS | Configurable billing and operational alerts. |
+| AWS Budgets and Amazon SNS | Billing and operational alerts if the respective resources are enabled and configured. |
 
 The architecture intentionally avoids the following services because they do not fit the system's workload and actual scope:
 
@@ -119,7 +119,7 @@ AWS SAM defines separate stacks for the four subsystems. Members develop in para
 | Observability | CloudWatch Logs, Metrics, and Alarms for the pipeline and queues. |
 | Performance and cost | Precomputed results, event-driven Lambda, usage monitoring, right-sizing, and cleanup. |
 
-These choices address Operational Excellence, Security, Reliability, Performance Efficiency, and Cost Optimization.
+These choices support five areas of the AWS Well-Architected Framework: Operational Excellence, Security, Reliability, Performance Efficiency, and Cost Optimization.
 
 ### 3. Activities and Deliverables
 
@@ -149,26 +149,31 @@ These choices address Operational Excellence, Security, Reliability, Performance
 
 ### 4. AWS Cost Breakdown
 
-The monthly INT workload is a 30-day Singapore scenario with assumed traffic of 50,000 HTTP requests and 1,000 emails per month.
+**Estimate scope and evidence.** The AWS Pricing Calculator workload estimate `AgriPulse-CostEstimation` covers a 30-day INT scenario in Asia Pacific (Singapore), `ap-southeast-1` (CloudFront uses Asia-Pacific edge pricing). The exported file `AgriPulse_Cost_Estimation.csv`, dated 20 December 2026 at 22:02 (UTC+7), contains 20 usage lines, status `VALID`, and rate type `BEFORE_DISCOUNTS`. Its total is **$10.00/month** (unrounded: $10.00228627). The export is the primary evidence for this estimate, not an AWS invoice.
 
-| Item | Assumed Monthly Usage | Reference Estimate in USD |
-| --- | --- | --- |
-| EventBridge Scheduler | 4,770 invocations | 0 if free allowance remains |
-| Lambda Data Collection | 1,860 requests, 4,650 GB-s | 0.0779 |
-| Lambda Analytics | 12,390 requests, 18,585 GB-s | 0.3122 |
-| Lambda Web & API | 50,000 requests, 1,875 GB-s | 0.0413 |
-| Lambda Notification | 1,500 requests, 375 GB-s | 0.0066 |
-| HTTP API | 50,000 requests | 0.0625 |
-| SES Essentials | 1,000 emails | 0.1600 |
-| DynamoDB and Streams | Read/write units, storage, and billable stream reads | To be measured |
-| SQS and DLQ | Requests, polling, and retries | To be measured |
-| S3 and CloudFront | Storage, requests, and transfer | To be measured |
-| CloudWatch and SNS | Log ingestion, retention, alarms, metrics, and notifications | To be measured |
-| DEV and other items | Separate DEV usage and account charges | To be measured |
+The workload assumes 1,440 current-weather, 240 forecast, 120 coffee-price, 60 historical/verification, 2,880 analytics tick and 30 daily digest invocations (4,770 scheduled invocations, if enabled). Analytics assumes 9,480 additional stream-triggered invocations. The Lambda request assumptions are 1,860 for Data Collector, 12,390 for Analysis Engine, 50,000 for Backend API and 1,500 for Notification Worker. The Calculator aggregates these into 65,750 requests and 25,478.125 GB-s; these are estimates, not measured execution statistics. The export matches the trial workload target of 50,000 HTTP API requests and 1,000 recipient deliveries per month.
 
-Schedule baseline: current weather 1,440, forecast 240, price 120, history and verification 60, analytics tick 2,880, and daily digest 30, along with stream-triggered analytics invocations.
+| AWS service | Assumed monthly usage | Calculator export (USD) |
+| --- | --- | ---: |
+| Amazon EventBridge Scheduler | 4,770 scheduled invocations | 0.0000 |
+| AWS Lambda | 65,750 requests; 25,478.125 GB-s (x86) | 0.4378 |
+| Amazon DynamoDB | 1.2M RRU; 200,000 WRU; 1 GB-month Standard storage | 0.3130 |
+| Amazon API Gateway (HTTP API) | 50,000 requests | 0.0625 |
+| Amazon SQS | 300,000 metered requests, including polling, retries and DLQ | 0.1200 |
+| Amazon S3 | 1 GB-month; 1,000 PUT-class; 10,000 GET-class requests | 0.0340 |
+| Amazon CloudFront | 100,000 HTTPS requests; 5 GB outbound (Asia-Pacific pricing location) | 0.7200 |
+| Amazon SES | 1,000 recipient deliveries | 0.1000 |
+| Amazon CloudWatch | 20 custom metrics for a full month; 15 standard alarm metrics; 1 GB log ingestion; 0.5 GB-month log storage | 8.2150 |
+| Amazon SNS | 100 requests; 100 email delivery attempts (operational alerts, if configured) | 0.0000 |
+| **Total for listed items** | | **10.00** |
 
-Total Lambda workload is 65,750 requests and 25,485 GB-s. Using Singapore reference rates for x86 Lambda, HTTP API, and Amazon SES Essentials, the partial estimate is roughly 0.66 USD per month before Lambda and API free allowances, excluding unmeasured items, data transfer, surcharges, and tax.
+**Planning reserve.** The exported Calculator total is $10.00228627 (approximately **$10.00/month**). Separately, a planning reserve of $0.12 for 1 GB of direct HTTP API outbound data transfer, not present in the CSV, produces an adjusted planning total of **$10.12/month**. This transfer reserve is a calculation based on a stated assumption, not part of the Calculator export. The actual SES plan and applicable transfer allowances must be checked in the AWS account.
+
+**Pricing details and exclusions.** CloudWatch is the main cost driver ($8.215/month: metrics $6.00, alarms $1.50, log ingestion $0.70, log storage $0.015), followed by CloudFront and the other usage-based services. The export includes $0.12 in SQS requests and $0.72 in CloudFront requests/transfer; DynamoDB's 1 GB storage line, Scheduler and SNS have $0 charges in this export. These are Calculator results at the selected inputs, not a guarantee of free usage. No additional promotional credits or general Free Tier discounts are assumed. Standard Lambda event source mappings for DynamoDB Streams incur no separate stream-read charge; Lambda execution is included above. IAM roles/policies and standard SAM/CloudFormation stack usage have no separate charge in this model. AWS Budgets is conditional on account configuration; no paid Budget Actions are modeled. DEV, other account resources, taxes, exceptional retries and additional paid backup/monitoring services are excluded.
+
+**Actual cost.** No isolated AWS Billing or Cost Explorer report for AgriPulse INT is available in the project evidence used for this estimate. The historical cost of zero in the Calculator export is not proof that the deployed system incurred zero cost. Actual cost is therefore not yet verified and should be reconciled against project-attributable usage and a defined billing period.
+
+**Cost optimization.** Prefer event-driven Lambda, on-demand DynamoDB, precomputed insights, CloudFront caching and SQS retry/idempotency controls. Review actual custom metric dimensions, alarm count and log retention first; ten additional full-month custom metrics would increase the estimate by approximately $3 at the exported rate. Keep the $10/month account budget as a monitoring target, not a spending cap: the exported estimate sits at this target and the total with transfer reserve slightly exceeds it before DEV and other charges. Configure alerts at $5, $8 and $10 if AWS Budgets is enabled, then verify actual spend and remove unused resources after assessment.
 
 ### 5. Project Team
 
@@ -192,7 +197,7 @@ The four members work independently and coordinate contracts, configuration, and
 | Budget | Account target 10 USD/month with alerts at 50%, 80%, and 100%. |
 | Controls | Serverless and on-demand billing, avoid redundant requests, TTL and retention review, disable unused DEV, and retain INT through assessment. |
 
-AWS Budgets provides monitoring alerts rather than an automatic spending ceiling.
+AWS Budgets is recommended or enabled according to account configuration, with alerts at $5, $8 and $10. It is not an automatic spending ceiling. The $10 target applies to the account; the $10.00/month Calculator export and $10.12/month estimate with transfer reserve cover INT only. Review CloudWatch usage, DEV and other charges in Billing/Cost Explorer.
 
 #### 6.2. Risk and Mitigation
 
@@ -234,4 +239,11 @@ AWS Budgets provides monitoring alerts rather than an automatic spending ceiling
 4. [WASI - Integrated Crop Management for Robusta Coffee](https://wasi.org.vn/quy-trinh-quan-ly-cay-trong-tong-hop-icm-cho-ca-phe-voi-giai-doan-kinh-doanh/)
 5. [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
 6. [AWS SAM Developer Guide](https://docs.aws.amazon.com/serverless-application-model/)
-7. [AWS Pricing Calculator](https://calculator.aws/), [Lambda pricing](https://aws.amazon.com/lambda/pricing/), [API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/), [SES pricing](https://aws.amazon.com/ses/pricing/), [EventBridge pricing](https://aws.amazon.com/eventbridge/pricing/)
+7. AWS pricing references (project estimate: AWS Pricing Calculator export `AgriPulse_Cost_Estimation.csv`, 20/12/2026):
+
+- [AWS Pricing Calculator](https://calculator.aws/)
+- [AWS Lambda](https://aws.amazon.com/lambda/pricing/), [EventBridge Scheduler](https://aws.amazon.com/eventbridge/pricing/), [API Gateway](https://aws.amazon.com/api-gateway/pricing/)
+- [DynamoDB on-demand](https://aws.amazon.com/dynamodb/pricing/on-demand/), [DynamoDB Streams cost considerations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/CostOptimization_StreamsUsage.html)
+- [Amazon SQS](https://aws.amazon.com/sqs/pricing/), [Amazon SNS](https://aws.amazon.com/sns/pricing/), [Amazon SES](https://aws.amazon.com/ses/pricing/)
+- [Amazon S3](https://aws.amazon.com/s3/pricing/), [Amazon CloudFront](https://aws.amazon.com/cloudfront/pricing/), [Amazon CloudWatch](https://aws.amazon.com/cloudwatch/pricing/)
+- [AWS Budgets](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/)

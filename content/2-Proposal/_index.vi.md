@@ -39,7 +39,7 @@ Mục tiêu là tích hợp bốn phân hệ tự động trên AWS, giúp ngư�
 
 | Nhóm nghiệp vụ | Phạm vi mục tiêu |
 | --- | --- |
-| Giá cà phê | Thu thập giá nội địa, lưu lịch sử, biến động, SMA7 và SMA30 khi đủ dữ liệu hợp lệ. |
+| Giá cà phê | Thu thập giá nội địa từ Chocaphe.vn, lưu lịch sử, biến động, SMA7 và SMA30 khi đủ dữ liệu hợp lệ. |
 | Thời tiết | Thu thập dữ liệu hiện tại, dự báo theo giờ và dữ liệu lịch sử từ Open-Meteo, kiểm soát thời điểm cập nhật. |
 | Phân tích | Khung thời tiết phù hợp, tổng hợp mưa và ET0, nội dung chăm sóc theo quy tắc có nguồn tham chiếu. |
 | Đánh giá dự báo | So sánh dự báo lịch sử với dữ liệu tham chiếu và công bố chỉ số khi đủ mẫu kiểm chứng. |
@@ -75,9 +75,9 @@ Bốn phân hệ được tổ chức thành các SAM stack có trách nhiệm r
 | Web và API | web-api/infrastructure/template.yaml | HTTP API, Lambda đọc dữ liệu, cùng S3 và CloudFront phân phối giao diện web. |
 | Hệ thống thông báo | notification/template.yaml | SQS, Dead-letter Queue, Lambda gửi email, bảng Notifications và Amazon SES. |
 
-Luồng dữ liệu đến Dashboard: nguồn giá và thời tiết -> Lambda thu thập được kích hoạt theo lịch -> DynamoDB SourceData -> DynamoDB Streams và Lambda phân tích -> RegionalInsights. Người dùng tải frontend qua CloudFront và S3, frontend gửi HTTP request đến API Gateway để Lambda đọc các bảng dữ liệu được cấp quyền và trả kết quả đã tính trước, giúp hạn chế việc phân tích lại khi người dùng mở trang.
+Luồng dữ liệu đến Dashboard: nguồn giá và thời tiết -> Lambda thu thập được kích hoạt theo lịch -> DynamoDB SourceData -> DynamoDB Streams và Lambda phân tích -> RegionalInsights. DynamoDB Streams trên SourceData và Configuration kích hoạt phân tích khi có thay đổi phù hợp; EventBridge Scheduler cũng kích hoạt các tác vụ phân tích định kỳ. Người dùng tải frontend qua CloudFront với S3 private làm origin và OAC. Trình duyệt gọi trực tiếp HTTP API tại API Gateway; Backend API Lambda đọc Configuration và RegionalInsights để trả kết quả đã tính trước. CloudFront không làm API origin trong kiến trúc này.
 
-Luồng sự kiện đến email: phân hệ phân tích xác định sự kiện cần thông báo, ghi kết quả và trạng thái xử lý theo mẫu Outbox -> SQS Notification Queue -> Lambda thông báo kiểm tra điều kiện người nhận, trạng thái phiên bản và chống trùng -> Amazon SES. DLQ, cơ chế retry và phục hồi xử lý giúp tăng độ tin cậy và hạn chế gửi trùng.
+Luồng sự kiện đến email: phân hệ phân tích xác định sự kiện cần thông báo, ghi kết quả và trạng thái xử lý theo mẫu Outbox -> SQS Notification Queue -> Lambda thông báo kiểm tra điều kiện người nhận, trạng thái phiên bản và chống trùng -> Amazon SES -> hộp thư của người trồng cà phê hoặc nông hộ được cấu hình. Việc SES chấp nhận yêu cầu gửi không đồng nghĩa với email đã tới hộp thư. DLQ, cơ chế retry và phục hồi xử lý giúp tăng độ tin cậy và hạn chế gửi trùng.
 
 ![Kiến trúc tổng thể AgriPulse trên AWS](/images/architecture/AgriPulse.png "Kiến trúc tổng thể AgriPulse trên AWS")
 
@@ -95,7 +95,7 @@ Luồng sự kiện đến email: phân hệ phân tích xác định sự kiệ
 | AWS IAM | Giới hạn quyền theo chức năng của từng phân hệ. |
 | Amazon CloudWatch | Quản lý logs, metrics và alarms phục vụ theo dõi nguồn dữ liệu, xử lý và hàng đợi. |
 | AWS SAM và CloudFormation | Quản lý hạ tầng bằng mã, triển khai lại và thu hồi theo stack. |
-| AWS Budgets và Amazon SNS | Cảnh báo chi phí và vận hành theo cấu hình. |
+| AWS Budgets và Amazon SNS | Cảnh báo chi phí và vận hành nếu tài nguyên tương ứng được bật và cấu hình. |
 
 Kiến trúc không sử dụng các dịch vụ dưới đây vì chưa phù hợp với đặc thù tải và phạm vi thực tế của hệ thống:
 
@@ -119,7 +119,7 @@ Sử dụng AWS SAM để khai báo và triển khai các stack riêng cho từn
 | Quan sát | CloudWatch Logs, Metrics và Alarms cho pipeline và hàng đợi. |
 | Hiệu năng và chi phí | Tính trước kết quả, Lambda theo sự kiện, theo dõi mức sử dụng và thu hồi tài nguyên không dùng. |
 
-Các lựa chọn trên đáp ứng năm trụ cột AWS Well-Architected: Operational Excellence, Security, Reliability, Performance Efficiency và Cost Optimization.
+Các lựa chọn trên hướng đến năm khía cạnh trong AWS Well-Architected Framework: Operational Excellence, Security, Reliability, Performance Efficiency và Cost Optimization.
 
 ### 3. Hoạt động và kết quả thực hiện
 
@@ -149,26 +149,31 @@ Các lựa chọn trên đáp ứng năm trụ cột AWS Well-Architected: Opera
 
 ### 4. Dự toán chi phí AWS theo dịch vụ
 
-Dự toán sử dụng kịch bản 30 ngày tại Region Singapore với tải giả định 50.000 lượt gọi HTTP API và 1.000 email mỗi tháng.
+**Phạm vi và minh chứng dự toán.** Dự toán workload `AgriPulse-CostEstimation` trên AWS Pricing Calculator áp dụng cho kịch bản INT trong 30 ngày tại Asia Pacific (Singapore), `ap-southeast-1` (CloudFront dùng biểu giá edge Asia-Pacific). File xuất `AgriPulse_Cost_Estimation.csv` ngày 20/12/2026 lúc 22:02 (UTC+7) gồm 20 dòng sử dụng, trạng thái `VALID`, loại đơn giá `BEFORE_DISCOUNTS`. Tổng dự toán là **10,00 USD/tháng** (chưa làm tròn: 10,00228627 USD). Đây là minh chứng chính cho dự toán, không phải hóa đơn AWS thực tế.
 
-| Hạng mục | Khối lượng giả định mỗi tháng | Dự toán tham chiếu USD |
-| --- | --- | --- |
-| EventBridge Scheduler | 4.770 lượt kích hoạt | 0 nếu còn hạn mức miễn phí |
-| AWS Lambda thu thập dữ liệu | 1.860 request, 4.650 GB-s | 0,0779 |
-| AWS Lambda phân tích | 12.390 request, 18.585 GB-s | 0,3122 |
-| AWS Lambda Web và API | 50.000 request, 1.875 GB-s | 0,0413 |
-| AWS Lambda thông báo | 1.500 request, 375 GB-s | 0,0066 |
-| HTTP API | 50.000 request | 0,0625 |
-| Amazon SES Essentials | 1.000 email | 0,1600 |
-| DynamoDB và Streams | RRU/WRU, lưu trữ, đọc stream chịu phí | Đo lường thực tế |
-| SQS và DLQ | Send, receive, delete, polling, retry | Đo lường thực tế |
-| S3 và CloudFront | Lưu trữ, request, truyền dữ liệu | Đo lường thực tế |
-| CloudWatch và SNS | Log ingest, retention, alarm, metric, thông báo | Đo lường thực tế |
-| DEV và các chi phí khác | Tách riêng khỏi INT, cộng vào chi phí tài khoản | Đo lường thực tế |
+Tải giả định gồm 1.440 lượt thời tiết hiện tại, 240 lượt dự báo, 120 lượt giá cà phê, 60 lượt lịch sử/kiểm chứng, 2.880 lượt tick phân tích và 30 lượt bản tin ngày (tổng 4.770 lượt theo lịch nếu các lịch được bật). Phân hệ phân tích giả định thêm 9.480 lượt kích hoạt từ Streams. Số request giả định của Lambda là 1.860 cho Data Collector, 12.390 cho Analysis Engine, 50.000 cho Backend API và 1.500 cho Notification Worker. Calculator tổng hợp thành 65.750 request và 25.478,125 GB-s; đây là thông số dự toán chứ không phải số liệu thực thi quan sát được. File xuất khớp đúng mục tiêu tải thử nghiệm 50.000 HTTP API request và 1.000 lượt người nhận email/tháng.
 
-Cơ sở lượt chạy: thu thập thời tiết hiện tại 1.440, dự báo 240, giá 120, lịch sử và đánh giá dự báo 60, tick phân tích 2.880, bản tin ngày 30, cùng phần xử lý sự kiện từ Streams.
+| Dịch vụ AWS | Khối lượng giả định/tháng | CSV Calculator (USD) |
+| --- | --- | ---: |
+| Amazon EventBridge Scheduler | 4.770 lượt kích hoạt theo lịch | 0,0000 |
+| AWS Lambda | 65.750 request; 25.478,125 GB-s (x86) | 0,4378 |
+| Amazon DynamoDB | 1,2 triệu RRU; 200.000 WRU; 1 GB-tháng lưu trữ Standard | 0,3130 |
+| Amazon API Gateway (HTTP API) | 50.000 request | 0,0625 |
+| Amazon SQS | 300.000 request tính phí, gồm polling, retry và DLQ | 0,1200 |
+| Amazon S3 | 1 GB-tháng; 1.000 request nhóm PUT; 10.000 request nhóm GET | 0,0340 |
+| Amazon CloudFront | 100.000 HTTPS request; 5 GB truyền ra (biểu giá Asia-Pacific) | 0,7200 |
+| Amazon SES | 1.000 lượt người nhận | 0,1000 |
+| Amazon CloudWatch | 20 custom metric trong cả tháng; 15 alarm metric tiêu chuẩn; ingest 1 GB log; lưu log 0,5 GB-tháng | 8,2150 |
+| Amazon SNS | 100 request; 100 lượt gửi email cảnh báo vận hành (nếu cấu hình) | 0,0000 |
+| **Tổng theo các hạng mục trên** | | **10,00** |
 
-Tổng tải Lambda dự kiến là 65.750 request và 25.485 GB-s mỗi tháng. Áp dụng đơn giá tham chiếu tại Singapore cho Lambda x86, HTTP API và Amazon SES Essentials, phần chi phí có đủ dữ liệu đầu vào ước tính khoảng 0,66 USD mỗi tháng trước khi khấu trừ hạn mức miễn phí và chưa bao gồm các hạng mục đo lường thực tế, truyền dữ liệu, phụ phí và thuế.
+**Dự phòng lập kế hoạch.** Tổng dự toán từ Calculator là 10,00228627 USD (xấp xỉ **10,00 USD/tháng**). Dự phòng riêng 0,12 USD cho 1 GB dữ liệu truyền trực tiếp ra ngoài qua HTTP API (chưa có trong CSV) đưa tổng kịch bản lập kế hoạch lên **10,12 USD/tháng**. Khoản dự phòng truyền dữ liệu là phép tính theo giả định đã nêu, không nằm trong file xuất Calculator. Cần kiểm tra gói SES thực tế và hạn mức truyền dữ liệu áp dụng cho tài khoản.
+
+**Cơ sở chi phí và phạm vi loại trừ.** CloudWatch là hạng mục lớn nhất (8,215 USD/tháng: metrics 6,00; alarms 1,50; log ingest 0,70; lưu log 0,015 USD), tiếp theo là CloudFront và các dịch vụ tính theo sử dụng. CSV tính 0,12 USD SQS và 0,72 USD CloudFront (request và truyền dữ liệu); dòng lưu trữ DynamoDB 1 GB, Scheduler và SNS có chi phí 0 USD trong file xuất. Đây là kết quả theo đầu vào Calculator, không bảo đảm luôn miễn phí. Không giả định thêm credit khuyến mại hay khấu trừ Free Tier chung. Lambda event source mapping tiêu chuẩn đọc DynamoDB Streams không tính phí đọc stream riêng; phí thực thi Lambda đã được đưa vào bảng. IAM role/policy và việc sử dụng SAM/CloudFormation với tài nguyên tiêu chuẩn không tính phí riêng trong mô hình. AWS Budgets tùy cấu hình tài khoản; chưa tính Budget Actions trả phí. Dự toán không bao gồm DEV, tài nguyên khác cùng tài khoản, thuế, retry bất thường và tính năng backup/giám sát trả phí bổ sung.
+
+**Chi phí thực tế (Actual Cost).** Chưa có báo cáo Billing hoặc Cost Explorer tách riêng môi trường INT của AgriPulse trong bộ minh chứng dùng để lập dự toán. Chỉ tiêu Historical Cost bằng 0 trong CSV Calculator không chứng minh hệ thống triển khai không phát sinh phí. Vì vậy, chưa xác nhận chi phí thực tế; cần đối chiếu mức sử dụng thuộc dự án trong khoảng thanh toán xác định.
+
+**Tối ưu chi phí.** Sử dụng Lambda hướng sự kiện, DynamoDB On-demand, tính trước kết quả phân tích, bộ nhớ đệm CloudFront, SQS với kiểm soát retry và idempotency. Ưu tiên kiểm tra các custom metric và dimension thực tế, số alarm và thời gian giữ log; thêm 10 custom metric trong cả tháng có thể làm tăng khoảng 3 USD theo đơn giá trong CSV. Giữ mục tiêu ngân sách cấp tài khoản 10 USD/tháng là ngưỡng giám sát, không phải giới hạn chi tiêu: dự toán từ CSV chạm ngưỡng này và tổng có dự phòng vượt nhẹ trước khi cộng DEV và khoản phí khác. Nếu bật AWS Budgets, cấu hình cảnh báo ở 5, 8 và 10 USD, theo dõi chi phí thực tế và thu hồi tài nguyên không sử dụng sau đánh giá.
 
 ### 5. Thành viên dự án
 
@@ -192,7 +197,7 @@ Bốn thành viên phát triển độc lập, trao đổi về hợp đồng d�
 | Ngân sách | Mục tiêu 10 USD mỗi tháng cấp tài khoản, cảnh báo tại 50%, 80% và 100%. |
 | Kiểm soát | Serverless và on-demand, giảm thao tác thừa, kiểm soát TTL và retention, tắt DEV khi không dùng, chỉ thu hồi INT sau đánh giá. |
 
-AWS Budgets cung cấp cảnh báo theo dõi, không phải mức trần tự động ngắt dịch vụ.
+AWS Budgets được đề xuất hoặc bật theo cấu hình tài khoản, với cảnh báo 5 USD, 8 USD và 10 USD. Đây không phải mức trần tự động ngắt dịch vụ. Mục tiêu 10 USD áp dụng cho cả tài khoản; dự toán Calculator 10,00 USD/tháng và kịch bản có dự phòng 10,12 USD/tháng chỉ bao gồm INT. Cần rà soát mức sử dụng CloudWatch, DEV và chi phí phát sinh qua Billing/Cost Explorer.
 
 #### 6.2. Rủi ro và giảm thiểu
 
@@ -234,4 +239,11 @@ AWS Budgets cung cấp cảnh báo theo dõi, không phải mức trần tự đ
 4. [WASI - Quy trình quản lý cây trồng tổng hợp ICM cho cà phê vối](https://wasi.org.vn/quy-trinh-quan-ly-cay-trong-tong-hop-icm-cho-ca-phe-voi-giai-doan-kinh-doanh/)
 5. [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
 6. [AWS SAM Developer Guide](https://docs.aws.amazon.com/serverless-application-model/)
-7. [AWS Pricing Calculator](https://calculator.aws/), [Lambda pricing](https://aws.amazon.com/lambda/pricing/), [API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/), [SES pricing](https://aws.amazon.com/ses/pricing/), [EventBridge pricing](https://aws.amazon.com/eventbridge/pricing/)
+7. AWS pricing references (project estimate: AWS Pricing Calculator export `AgriPulse_Cost_Estimation.csv`, 20/12/2026):
+
+- [AWS Pricing Calculator](https://calculator.aws/)
+- [AWS Lambda](https://aws.amazon.com/lambda/pricing/), [EventBridge Scheduler](https://aws.amazon.com/eventbridge/pricing/), [API Gateway](https://aws.amazon.com/api-gateway/pricing/)
+- [DynamoDB on-demand](https://aws.amazon.com/dynamodb/pricing/on-demand/), [DynamoDB Streams cost considerations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/CostOptimization_StreamsUsage.html)
+- [Amazon SQS](https://aws.amazon.com/sqs/pricing/), [Amazon SNS](https://aws.amazon.com/sns/pricing/), [Amazon SES](https://aws.amazon.com/ses/pricing/)
+- [Amazon S3](https://aws.amazon.com/s3/pricing/), [Amazon CloudFront](https://aws.amazon.com/cloudfront/pricing/), [Amazon CloudWatch](https://aws.amazon.com/cloudwatch/pricing/)
+- [AWS Budgets](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/)
